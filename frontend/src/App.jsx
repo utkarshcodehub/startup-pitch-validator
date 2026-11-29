@@ -1,22 +1,45 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PitchInput from "./components/PitchInput";
 import ResultPanel from "./components/ResultPanel";
 import HistoryPanel from "./components/HistoryPanel";
+import AuthGate from "./components/AuthGate";
+import { supabase } from "./lib/supabase";
+import { apiFetch } from "./lib/api";
 
-const API = import.meta.env.VITE_API_URL || "https://startup-pitch-validator.onrender.com/";
+const API = (import.meta.env.VITE_API_URL || "https://startup-pitch-validator.onrender.com").replace(/\/$/, "");
 
 export default function App() {
+  const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("pitch");
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) console.error("Could not restore the auth session", error);
+      setSession(data.session);
+      setAuthLoading(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setAuthLoading(false);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   async function handleSubmit(pitchText, persona) {
     setLoading(true);
     setError("");
     setResult(null);
     try {
-      const res = await fetch(`${API}/evaluate`, {
+      const res = await apiFetch(`${API}/evaluate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pitch_text: pitchText, persona }),
@@ -35,6 +58,9 @@ export default function App() {
     }
   }
 
+  if (authLoading) return <div className="app-shell">Loading your secure session...</div>;
+  if (!session) return <AuthGate />;
+
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -49,6 +75,10 @@ export default function App() {
             {result && <button className={`tab-btn ${tab === "result" ? "active" : ""}`} onClick={() => setTab("result")}>Results</button>}
             <button className={`tab-btn ${tab === "history" ? "active" : ""}`} onClick={() => setTab("history")}>History</button>
           </nav>
+          <div className="auth-controls">
+            <span>{session.user.email}</span>
+            <button onClick={() => supabase.auth.signOut()}>Sign out</button>
+          </div>
         </div>
       </header>
 

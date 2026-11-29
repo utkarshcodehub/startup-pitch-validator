@@ -1,18 +1,19 @@
 import { useState, useEffect } from "react";
+import { apiFetch } from "../lib/api";
 
 export default function HistoryPanel({ api }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${api}/history`)
+    apiFetch(`${api}/history`)
       .then(r => r.json())
       .then(d => { setHistory(d); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);
 
   async function handleDelete(id) {
-    await fetch(`${api}/history/${id}`, { method: "DELETE" });
+    await apiFetch(`${api}/history/${id}`, { method: "DELETE" });
     setHistory(h => h.filter(x => x.id !== id));
   }
 
