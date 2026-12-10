@@ -53,7 +53,7 @@ Input your pitch as free text or structured fields, and get a scored breakdown w
 ```
 User submits pitch text
         ↓
-Frontend → POST /validate (FastAPI)
+Frontend → POST /evaluate (FastAPI)
         ↓
 Groq LLM → score each dimension + generate feedback
         ↓
@@ -63,6 +63,8 @@ Structured JSON → Frontend renders scorecard + feedback
 ---
 
 ## Setup
+
+Use Node.js 20.19 or newer for the frontend.
 
 ### Backend
 
@@ -87,18 +89,29 @@ npm run dev
 **Backend `.env`:**
 ```
 GROQ_API_KEY=your_groq_api_key
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your_supabase_anon_key
 ```
 
 **Frontend `.env`:**
 ```
 VITE_API_URL=http://localhost:8000
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
+
+Enable Supabase Email auth and run
+`backend/migrations/001_pitch_ownership.sql` in the Supabase SQL Editor
+before deployment. The migration adds an owner column and Row Level Security.
+Historical rows without an owner remain inaccessible until explicitly assigned
+or removed. Use the anon key for `SUPABASE_KEY`, never the service-role key.
+Pitch text is private account data and is scoped to the signed-in user.
 
 ---
 
 ## API
 
-### `POST /validate`
+### `POST /evaluate`
 
 **Request:**
 ```json
