@@ -107,7 +107,7 @@ Scoring guidance per dimension:
 - founder_fit: {DIMENSION_PROMPTS["founder_fit"]}"""
 
     scoring_response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model="openai/gpt-oss-120b",
         messages=[{"role": "user", "content": scoring_prompt}],
         temperature=0.4,
         max_tokens=1200
@@ -157,7 +157,7 @@ Pitch:
 {pitch_text[:1500]}"""
 
     verdict_response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model="openai/gpt-oss-120b",
         messages=[{"role": "user", "content": verdict_prompt}],
         temperature=0.5,
         max_tokens=600
